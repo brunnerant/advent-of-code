@@ -60,7 +60,7 @@ fn part2(points: &Input) -> usize {
     0
 }
 
-pub fn main() {
+fn main() {
     let input = parse(INPUT);
     println!("Day 08 - Part 1: {}", part1(&input, 1000));
     println!("Day 08 - Part 2: {}", part2(&input));

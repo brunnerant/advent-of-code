@@ -290,7 +290,7 @@ fn part2(input: &Input) -> usize {
         .sum()
 }
 
-pub fn main() {
+fn main() {
     let input = parse(INPUT);
     println!("Day 10 - Part 1: {}", part1(&input));
     println!("Day 10 - Part 2: {}", part2(&input));

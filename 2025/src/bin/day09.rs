@@ -133,7 +133,7 @@ fn part2(input: &Input) -> usize {
         .map_or(0, |(_, _, a)| a)
 }
 
-pub fn main() {
+fn main() {
     let input = parse(INPUT);
     println!("Day 09 - Part 1: {}", part1(&input));
     println!("Day 09 - Part 2: {}", part2(&input));

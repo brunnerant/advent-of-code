@@ -105,7 +105,7 @@ fn part2((grid, x, y): &Input) -> usize {
     total_count
 }
 
-pub fn main() {
+fn main() {
     let input = parse(INPUT);
     println!("Day 07 - Part 1: {}", part1(&input));
     println!("Day 07 - Part 2: {}", part2(&input));

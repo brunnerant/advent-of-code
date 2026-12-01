@@ -14,7 +14,7 @@ fn part2(input: &Input) -> usize {
     unimplemented!()
 }
 
-pub fn main() {
+fn main() {
     let input = parse(INPUT);
     println!("Day XY - Part 1: {}", part1(&input));
     println!("Day XY - Part 2: {}", part2(&input));

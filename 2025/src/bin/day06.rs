@@ -88,7 +88,7 @@ fn part2(input: &str) -> usize {
     result
 }
 
-pub fn main() {
+fn main() {
     println!("Day 06 - Part 1: {}", part1(INPUT));
     println!("Day 06 - Part 2: {}", part2(INPUT));
 }
