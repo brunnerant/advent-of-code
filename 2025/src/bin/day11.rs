@@ -165,8 +165,8 @@ fn part2(graph: &DiGraph, node_idx: &HashMap<&str, usize>) -> usize {
 
 fn main() {
     let (graph, node_idx) = parse(INPUT);
-    println!("Day 01 - Part 1: {}", part1(&graph, &node_idx));
-    println!("Day 01 - Part 2: {}", part2(&graph, &node_idx));
+    println!("Day 11 - Part 1: {}", part1(&graph, &node_idx));
+    println!("Day 11 - Part 2: {}", part2(&graph, &node_idx));
 }
 
 #[cfg(test)]
