@@ -29,13 +29,15 @@ mod tests {
     use super::DayXY;
     use aoc2026::Problem;
 
+    const TEST_INPUT: &str = "";
+
     #[test]
     fn test_part1() {
-        assert_eq!(DayXY::part1_on_str(""), 0);
+        assert_eq!(DayXY::part1_on_str(TEST_INPUT), 0);
     }
 
     #[test]
     fn test_part2() {
-        assert_eq!(DayXY::part2_on_str(""), 0);
+        assert_eq!(DayXY::part2_on_str(TEST_INPUT), 0);
     }
 }
