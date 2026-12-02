@@ -1,4 +1,3 @@
-
 pub trait Problem {
     type Input;
     const INPUT: &'static str;
