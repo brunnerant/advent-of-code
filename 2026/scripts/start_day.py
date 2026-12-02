@@ -1,14 +1,19 @@
 import sys
 from pathlib import Path
 
-day = sys.argv[1]
+num = int(sys.argv[1])
+day = f'{num:02}'
 template = Path('scripts/template.rs')
-target = Path(f'src/bin/day{day}.rs')
+target = Path(f'src/days/day{day}.rs')
 data = Path(f'inputs/day{day}.txt')
 
-with open(template, 'r') as input_file, open(target, 'w') as output_file:
-    content = input_file.read().replace('DayXY', f'Day{day}').replace('dayXY', f'day{day}')
-    output_file.write(content)
+if target.exists():
+    sys.exit(f'{target} already exists')
 
-with open(data, 'w') as f:
-    pass
+# Create the day's source file from the template.
+content = template.read_text().replace('DayXY', f'Day{day}').replace('dayXY', f'day{day}')
+target.write_text(content)
+
+# Create an empty input file, keeping any existing one.
+if not data.exists():
+    data.write_text('')

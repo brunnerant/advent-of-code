@@ -1,23 +1,42 @@
+use std::str::FromStr;
+
+pub mod days;
+
 pub trait Problem {
-    type Input;
-    const INPUT: &'static str;
-    const DAY: usize;
+    fn part1(&self) -> usize;
+    fn part2(&self) -> usize;
+}
 
-    fn parse(input: &str) -> Self::Input;
-    fn part1(input: &Self::Input) -> usize;
-    fn part2(input: &Self::Input) -> usize;
+pub trait Parser {
+    fn parse(&self, input: &str) -> Result<Box<dyn Problem>, String>;
+}
 
-    fn part1_on_str(input: &str) -> usize {
-        Self::part1(&Self::parse(input))
+struct SimpleParser<P: Problem> {
+    _problem: std::marker::PhantomData<P>,
+}
+
+impl<P: Problem + 'static> Parser for SimpleParser<P> where P: FromStr<Err = String> {
+    fn parse(&self, input: &str) -> Result<Box<dyn Problem>, String> {
+        let problem = P::from_str(input)?;
+        Ok(Box::new(problem))
     }
+}
 
-    fn part2_on_str(input: &str) -> usize {
-        Self::part2(&Self::parse(input))
+impl<P: Problem> SimpleParser<P> {
+    fn boxed() -> Box<dyn Parser>
+    where
+        Self: Parser + 'static,
+    {
+        Box::new(Self {
+            _problem: std::marker::PhantomData,
+        })
     }
+}
 
-    fn run() {
-        let input = Self::parse(Self::INPUT);
-        println!("Day {} - Part 1: {}", Self::DAY, Self::part1(&input));
-        println!("Day {} - Part 2: {}", Self::DAY, Self::part2(&input));
+pub fn day(day: usize) -> Result<Box<dyn Parser>, String> {
+    match day {
+        1 => Ok(SimpleParser::<days::day01::Day01>::boxed()),
+        2 => Ok(SimpleParser::<days::day02::Day02>::boxed()),
+        _ => Err(format!("Day {day} is not implemented")),
     }
 }
