@@ -7,9 +7,7 @@ impl Problem for DayXY {
     const INPUT: &str = include_str!("../../inputs/dayXY.txt");
     const DAY: usize = 0;
 
-    fn parse(input: &str) -> Self::Input {
-        return;
-    }
+    fn parse(input: &str) -> Self::Input {}
 
     fn part1(input: &Self::Input) -> usize {
         0
