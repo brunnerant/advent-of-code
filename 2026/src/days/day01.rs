@@ -16,7 +16,10 @@ impl FromStr for Day01 {
         let nums = input
             .lines()
             .enumerate()
-            .map(|(i, line)| line.parse::<usize>().map_err(|e| format!("line {}: {e}", i + 1)))
+            .map(|(i, line)| {
+                line.parse::<usize>()
+                    .map_err(|e| format!("line {}: {e}", i + 1))
+            })
             .collect::<Result<_, _>>()?;
         Ok(Self { nums })
     }
