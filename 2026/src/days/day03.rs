@@ -1,13 +1,18 @@
-use std::{collections::HashSet, str::FromStr};
+use std::str::FromStr;
 
-use itertools::Itertools;
-
-use crate::Problem;
+use crate::{Problem, grid::Grid};
 
 pub struct Day03 {
     tree_positions: Vec<(usize, usize)>,
+    grid: Grid<bool>,
     width: usize,
     height: usize,
+}
+
+impl Day03 {
+    fn has_tree(&self, x: usize, y: usize) -> bool {
+        self.grid.get(x, y).is_some_and(|&x| x)
+    }
 }
 
 impl FromStr for Day03 {
@@ -34,8 +39,14 @@ impl FromStr for Day03 {
             }
         }
         let width = width.unwrap_or_default();
+        let mut grid = Grid::constant(width, height, false);
+        for &(x, y) in &tree_positions {
+            *grid.get_mut(x, y).unwrap() = true;
+        }
+
         Ok(Self {
             tree_positions,
+            grid,
             width,
             height,
         })
@@ -46,11 +57,9 @@ impl Problem for Day03 {
     fn part1(&self) -> usize {
         let mut rows = vec![Vec::new(); self.height];
         let mut cols = vec![Vec::new(); self.width];
-        let mut tree = HashSet::with_capacity(self.tree_positions.len());
         for &(x, y) in self.tree_positions.iter() {
             rows[y].push(x);
             cols[x].push(y);
-            tree.insert((x, y));
         }
 
         let mut count = 0;
@@ -68,7 +77,7 @@ impl Problem for Day03 {
                     } else if dy < dx {
                         j += 1;
                     } else {
-                        if tree.contains(&(row[i], col[j])) {
+                        if self.has_tree(row[i], col[j]) {
                             count += 1;
                         }
                         i += 1;
@@ -82,18 +91,18 @@ impl Problem for Day03 {
     }
 
     fn part2(&self) -> usize {
-        let tree = self.tree_positions.iter().copied().collect::<HashSet<_>>();
-        self.tree_positions
-            .iter()
-            .array_combinations()
-            .filter(|[(p1x, p1y), (p2x, p2y)]| {
+        (0..self.tree_positions.len())
+            .flat_map(|i| (i + 1..self.tree_positions.len()).map(move |j| (i, j)))
+            .filter(|&(i, j)| {
+                let (p1x, p1y) = self.tree_positions[i];
+                let (p2x, p2y) = self.tree_positions[j];
                 if p1x >= p2x {
                     return false;
                 }
                 let dx = p2x - p1x;
                 let dy = p2y - p1y;
-                tree.contains(&(p1x + dy, p1y.wrapping_sub(dx)))
-                    && tree.contains(&(p2x + dy, p2y.wrapping_sub(dx)))
+                self.has_tree(p1x + dy, p1y.wrapping_sub(dx))
+                    && self.has_tree(p2x + dy, p2y.wrapping_sub(dx))
             })
             .count()
     }

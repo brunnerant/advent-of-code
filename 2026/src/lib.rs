@@ -1,6 +1,7 @@
 use std::str::FromStr;
 
 pub mod days;
+pub mod grid;
 
 pub trait Problem {
     fn part1(&self) -> usize;
