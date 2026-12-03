@@ -63,13 +63,21 @@ mod tests {
     const TEST_INPUT: &str =
         "57\n57\n55\n57\n76\n78\n57\n45\n43\n78\n43\n76\n43\n78\n57\n45\n57\n76\n43\n43\n76";
 
+    fn part1(input: &str) -> usize {
+        input.parse::<Day01>().unwrap().part1()
+    }
+
+    fn part2(input: &str) -> usize {
+        input.parse::<Day01>().unwrap().part2()
+    }
+
     #[test]
     fn test_part1() {
-        assert_eq!(TEST_INPUT.parse::<Day01>().unwrap().part1(), 186276);
+        assert_eq!(part1(TEST_INPUT), 186276);
     }
 
     #[test]
     fn test_part2() {
-        assert_eq!(TEST_INPUT.parse::<Day01>().unwrap().part2(), 193050);
+        assert_eq!(part2(TEST_INPUT), 193050);
     }
 }

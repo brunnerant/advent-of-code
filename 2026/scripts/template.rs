@@ -27,15 +27,21 @@ mod tests {
     use super::DayXY;
     use crate::Problem;
 
-    const TEST_INPUT: &str = "";
+    fn part1(input: &str) -> usize {
+        input.parse::<DayXY>().unwrap().part1()
+    }
+
+    fn part2(input: &str) -> usize {
+        input.parse::<DayXY>().unwrap().part2()
+    }
 
     #[test]
     fn test_part1() {
-        assert_eq!(TEST_INPUT.parse::<DayXY>().unwrap().part1(), 0);
+        assert_eq!(part1(""), 0);
     }
 
     #[test]
     fn test_part2() {
-        assert_eq!(TEST_INPUT.parse::<DayXY>().unwrap().part2(), 0);
+        assert_eq!(part2(""), 0);
     }
 }
