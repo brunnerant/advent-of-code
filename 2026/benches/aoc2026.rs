@@ -14,6 +14,13 @@ mod day03 {
             .with_inputs(|| INPUT.parse::<Day03>().unwrap())
             .bench_refs(|day03| day03.part1());
     }
+
+    #[divan::bench]
+    fn part2(bencher: divan::Bencher) {
+        bencher
+            .with_inputs(|| INPUT.parse::<Day03>().unwrap())
+            .bench_refs(|day03| day03.part2());
+    }
 }
 
 fn main() {

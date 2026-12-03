@@ -1,9 +1,11 @@
 use std::{collections::HashSet, str::FromStr};
 
+use itertools::Itertools;
+
 use crate::Problem;
 
 pub struct Day03 {
-    tree_positions: HashSet<(usize, usize)>,
+    tree_positions: Vec<(usize, usize)>,
     width: usize,
     height: usize,
 }
@@ -12,20 +14,20 @@ impl FromStr for Day03 {
     type Err = String;
 
     fn from_str(input: &str) -> Result<Self, Self::Err> {
-        let mut tree_positions = HashSet::new();
+        let mut tree_positions = Vec::new();
         let mut width = None;
         let mut height = 0;
         for (y, line) in input.lines().enumerate() {
             if let Some(w) = width
                 && w != line.len()
             {
-                return Err(format!("Lines with different lengths"));
+                return Err("Lines with different lengths".to_string());
             }
             width = Some(line.len());
             height += 1;
             for (x, c) in line.chars().enumerate() {
                 if c == '#' {
-                    tree_positions.insert((x, y));
+                    tree_positions.push((x, y));
                 } else if c != '.' {
                     return Err(format!("Invalid character '{}'", c));
                 }
@@ -44,15 +46,11 @@ impl Problem for Day03 {
     fn part1(&self) -> usize {
         let mut rows = vec![Vec::new(); self.height];
         let mut cols = vec![Vec::new(); self.width];
+        let mut tree = HashSet::with_capacity(self.tree_positions.len());
         for &(x, y) in self.tree_positions.iter() {
             rows[y].push(x);
             cols[x].push(y);
-        }
-        for row in rows.iter_mut() {
-            row.sort_unstable();
-        }
-        for col in cols.iter_mut() {
-            col.sort_unstable();
+            tree.insert((x, y));
         }
 
         let mut count = 0;
@@ -70,7 +68,7 @@ impl Problem for Day03 {
                     } else if dy < dx {
                         j += 1;
                     } else {
-                        if self.tree_positions.contains(&(row[i], col[j])) {
+                        if tree.contains(&(row[i], col[j])) {
                             count += 1;
                         }
                         i += 1;
@@ -84,7 +82,20 @@ impl Problem for Day03 {
     }
 
     fn part2(&self) -> usize {
-        0
+        let tree = self.tree_positions.iter().copied().collect::<HashSet<_>>();
+        self.tree_positions
+            .iter()
+            .array_combinations()
+            .filter(|[(p1x, p1y), (p2x, p2y)]| {
+                if p1x >= p2x {
+                    return false;
+                }
+                let dx = p2x - p1x;
+                let dy = p2y - p1y;
+                tree.contains(&(p1x + dy, p1y.wrapping_sub(dx)))
+                    && tree.contains(&(p2x + dy, p2y.wrapping_sub(dx)))
+            })
+            .count()
     }
 }
 
@@ -95,6 +106,10 @@ mod tests {
 
     fn part1(input: &str) -> usize {
         input.parse::<Day03>().unwrap().part1()
+    }
+
+    fn part2(input: &str) -> usize {
+        input.parse::<Day03>().unwrap().part2()
     }
 
     #[test]
@@ -115,5 +130,26 @@ mod tests {
     }
 
     #[test]
-    fn test_part2() {}
+    fn test_part2() {
+        assert_eq!(part2("#...#\n.....\n.....\n.....\n#...#"), 1);
+        assert_eq!(part2(".#...\n....#\n.....\n#....\n...#."), 1);
+        assert_eq!(part2("..#..\n.....\n#...#\n.....\n..#.."), 1);
+        assert_eq!(
+            part2("....#..\n.......\n#......\n.......\n......#\n.......\n..#...."),
+            1
+        );
+        assert_eq!(
+            part2("#..#..#\n.......\n.......\n#..#..#\n.......\n.......\n#..#..#"),
+            6
+        );
+        assert_eq!(
+            part2("..#....\n....#..\n.#....#\n...#...\n#....#.\n..#....\n....#.."),
+            6
+        );
+        assert_eq!(part2("#.###\n.##.#\n##.##\n.#.#.\n.##.#"), 5);
+        assert_eq!(
+            part2("#######\n#######\n#######\n#######\n#######\n#######\n#######"),
+            196
+        );
+    }
 }
