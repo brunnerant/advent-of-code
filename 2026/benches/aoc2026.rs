@@ -1,27 +1,35 @@
-mod day03 {
-    use aoc2026::{Problem, days::day03::Day03};
+macro_rules! bench_day {
+    ($day_name:ident, $day_problem:ident) => {
+        mod $day_name {
+            use aoc2026::{Problem, days::$day_name::$day_problem};
 
-    const INPUT: &str = include_str!("../inputs/day03.txt");
+            const INPUT: &str = include_str!(concat!("../inputs/", stringify!($day_name), ".txt"));
 
-    #[divan::bench]
-    fn parse() {
-        let _ = INPUT.parse::<Day03>().unwrap();
-    }
+            #[divan::bench]
+            fn parse() {
+                let _ = INPUT.parse::<$day_problem>().unwrap();
+            }
 
-    #[divan::bench]
-    fn part1(bencher: divan::Bencher) {
-        bencher
-            .with_inputs(|| INPUT.parse::<Day03>().unwrap())
-            .bench_refs(|day03| day03.part1());
-    }
+            #[divan::bench]
+            fn part1(bencher: divan::Bencher) {
+                bencher
+                    .with_inputs(|| INPUT.parse::<$day_problem>().unwrap())
+                    .bench_refs(|day| day.part1());
+            }
 
-    #[divan::bench]
-    fn part2(bencher: divan::Bencher) {
-        bencher
-            .with_inputs(|| INPUT.parse::<Day03>().unwrap())
-            .bench_refs(|day03| day03.part2());
-    }
+            #[divan::bench]
+            fn part2(bencher: divan::Bencher) {
+                bencher
+                    .with_inputs(|| INPUT.parse::<$day_problem>().unwrap())
+                    .bench_refs(|day| day.part2());
+            }
+        }
+    };
 }
+
+bench_day!(day01, Day01);
+bench_day!(day02, Day02);
+bench_day!(day03, Day03);
 
 fn main() {
     divan::main();
