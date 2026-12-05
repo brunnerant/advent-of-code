@@ -2,7 +2,7 @@ use std::str::FromStr;
 
 use crate::Problem;
 
-#[derive(PartialEq, Eq)]
+#[derive(PartialEq, Eq, Clone, Copy)]
 pub enum Color {
     Red,
     Orange,
@@ -43,27 +43,33 @@ impl FromStr for Day04 {
     }
 }
 
+fn min_repeated_pattern(string: &[Option<Color>]) -> Vec<Option<Color>> {
+    let n = string.len();
+    (1..n)
+        .find_map(|m| {
+            let mut pat = vec![None; m];
+            (0..n - m)
+                .all(|i| match (string[i], string[i + m]) {
+                    (Some(a), Some(b)) if a != b => false,
+                    (Some(a), _) | (_, Some(a)) => pat[i % m].replace(a).is_none_or(|x| x == a),
+                    _ => true,
+                })
+                .then_some(pat)
+        })
+        .unwrap_or_else(|| string.to_vec())
+}
+
 impl Problem for Day04 {
     fn part1(&self) -> usize {
-        let mut count = 0;
-        for barcode in &self.barcodes {
-            let n = barcode.len();
-            count += (1..n)
-                .find(|&m| {
-                    let mut pat = vec![None; m];
-                    (0..n - m).all(|i| match (&barcode[i], &barcode[i + m]) {
-                        (Some(a), Some(b)) if a != b => false,
-                        (Some(a), _) | (_, Some(a)) => pat[i % m].replace(a).is_none_or(|x| x == a),
-                        _ => true,
-                    })
-                })
-                .unwrap_or(n);
-        }
-        count
+        self.barcodes
+            .iter()
+            .map(|b| min_repeated_pattern(b).len())
+            .sum()
     }
 
     fn part2(&self) -> usize {
-        0
+        let barcode: Vec<_> = self.barcodes.iter().flatten().copied().collect();
+        min_repeated_pattern(&barcode).len()
     }
 }
 
@@ -92,6 +98,11 @@ mod tests {
 
     #[test]
     fn test_part2() {
-        assert_eq!(part2(""), 0);
+        assert_eq!(
+            part2(
+                "rro??\n?g\n?g???\n??r?????\n??g?\n??\nyy?v?o\n???v\nb?g??\n?y??v?or\n????r?o\n??\n?????\n?r??v?r"
+            ),
+            16
+        );
     }
 }
