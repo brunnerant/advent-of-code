@@ -1,3 +1,5 @@
+use itertools::Itertools;
+
 pub struct Grid<T> {
     cells: Vec<T>,
     pub width: usize,
@@ -22,5 +24,11 @@ impl<T> Grid<T> {
 
     pub fn get_mut(&mut self, x: usize, y: usize) -> Option<&mut T> {
         (x < self.width && y < self.height).then(|| &mut self.cells[y * self.height + x])
+    }
+
+    pub fn positions(&self) -> impl Iterator<Item = (usize, usize)> {
+        (0..self.height)
+            .cartesian_product(0..self.width)
+            .map(|(y, x)| (x, y))
     }
 }
