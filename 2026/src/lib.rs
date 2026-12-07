@@ -2,6 +2,7 @@ use std::{marker::PhantomData, str::FromStr};
 
 pub mod days;
 pub mod grid;
+pub mod dag;
 
 pub trait Problem<Out1 = usize, Out2 = usize> {
     fn part1(&self) -> Out1;
