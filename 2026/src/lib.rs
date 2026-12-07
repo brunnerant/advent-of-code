@@ -78,6 +78,7 @@ pub fn day(day: usize) -> Result<Box<dyn Parser>, String> {
         2 => Ok(SimpleParser::<days::day02::Day02>::boxed()),
         3 => Ok(SimpleParser::<days::day03::Day03>::boxed()),
         4 => Ok(SimpleParser::<days::day04::Day04>::boxed()),
+        5 => Ok(SimpleParser::<days::day05::Day05>::boxed()),
         6 => Ok(SimpleParser::<days::day06::Day06, usize, days::day06::Pair>::boxed()),
         _ => Err(format!("Day {day} is not implemented")),
     }
