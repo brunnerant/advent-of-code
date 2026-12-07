@@ -1,4 +1,7 @@
-use std::collections::HashMap;
+use std::{
+    collections::HashMap,
+    ops::{Index, IndexMut},
+};
 
 pub struct Dag<N> {
     nodes: Vec<N>,
@@ -8,10 +11,10 @@ pub struct Dag<N> {
 
 impl<N> Dag<N> {
     pub fn empty() -> Self {
-        Self::with_nodes(Vec::new())
+        Self::from_nodes(Vec::new())
     }
 
-    pub fn with_nodes(nodes: Vec<N>) -> Self {
+    pub fn from_nodes(nodes: Vec<N>) -> Self {
         Self {
             nodes,
             succ: HashMap::new(),
@@ -19,8 +22,26 @@ impl<N> Dag<N> {
         }
     }
 
+    pub fn from_edges(edges: impl IntoIterator<Item = (usize, usize)>) -> Self
+    where
+        N: Default,
+    {
+        let mut result = Self::empty();
+        let mut num_nodes = 0;
+        for (a, b) in edges {
+            num_nodes = num_nodes.max(a).max(b);
+            result.add_edge(a, b);
+        }
+        result.nodes.resize_with(num_nodes + 1, Default::default);
+        result
+    }
+
     pub fn node(&self, node: usize) -> Option<&N> {
         self.nodes.get(node)
+    }
+
+    pub fn node_mut(&mut self, node: usize) -> Option<&mut N> {
+        self.nodes.get_mut(node)
     }
 
     pub fn add_edge(&mut self, from: usize, to: usize) {
@@ -57,7 +78,6 @@ impl<N> Dag<N> {
         while let Some(node) = stack.pop() {
             match state[node] {
                 State::NotVisited => {
-                    order.push(node);
                     stack.push(node);
                     state[node] = State::Visiting;
                     for succ in self.succ(node) {
@@ -68,13 +88,34 @@ impl<N> Dag<N> {
                         }
                     }
                 }
-                State::Visiting => state[node] = State::Visited,
+                State::Visiting => {
+                    state[node] = State::Visited;
+                    order.push(node);
+                }
                 _ => {}
             }
         }
 
         order.reverse();
         Some(order)
+    }
+
+    pub fn into_nodes(self) -> Vec<N> {
+        self.nodes
+    }
+}
+
+impl<N> Index<usize> for Dag<N> {
+    type Output = N;
+
+    fn index(&self, index: usize) -> &Self::Output {
+        &self.nodes[index]
+    }
+}
+
+impl<N> IndexMut<usize> for Dag<N> {
+    fn index_mut(&mut self, index: usize) -> &mut Self::Output {
+        &mut self.nodes[index]
     }
 }
 
@@ -84,11 +125,7 @@ mod tests {
 
     #[test]
     fn topo_sort_no_cycle() {
-        let mut dag = Dag::with_nodes(vec![(); 4]);
-        dag.add_edge(0, 1);
-        dag.add_edge(0, 2);
-        dag.add_edge(1, 3);
-        dag.add_edge(2, 3);
+        let dag = Dag::<()>::from_edges([(0, 1), (0, 2), (1, 3), (2, 3)]);
         let order = dag.topological_sort().unwrap();
         assert!(
             [vec![0, 1, 2, 3], vec![0, 2, 1, 3]]
@@ -97,11 +134,9 @@ mod tests {
         )
     }
 
+    #[test]
     fn topo_sort_cycle() {
-        let mut dag = Dag::with_nodes(vec![(); 3]);
-        dag.add_edge(0, 1);
-        dag.add_edge(1, 2);
-        dag.add_edge(2, 3);
+        let dag = Dag::<()>::from_edges([(0, 1), (1, 2), (2, 0)]);
         assert!(dag.topological_sort().is_none());
     }
 }

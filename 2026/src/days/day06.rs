@@ -1,8 +1,8 @@
-use std::{collections::HashMap, fmt::Display, str::FromStr};
+use std::{collections::HashMap, str::FromStr};
 
 use itertools::{Itertools, iproduct};
 
-use crate::{Problem, grid::Grid};
+use crate::{Pair, Problem, grid::Grid};
 
 pub struct Day06 {
     pub adj: HashMap<usize, Vec<usize>>,
@@ -138,15 +138,6 @@ impl Day06 {
         }
 
         grid
-    }
-}
-
-#[derive(PartialEq, Eq, Debug)]
-pub struct Pair(isize, isize);
-
-impl Display for Pair {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{},{}", self.0, self.1)
     }
 }
 

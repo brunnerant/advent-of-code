@@ -1,8 +1,13 @@
-use std::{marker::PhantomData, str::FromStr};
+use std::{
+    fmt::Display,
+    marker::PhantomData,
+    ops::{Add, Div},
+    str::FromStr,
+};
 
+pub mod dag;
 pub mod days;
 pub mod grid;
-pub mod dag;
 
 pub trait Problem<Out1 = usize, Out2 = usize> {
     fn part1(&self) -> Out1;
@@ -73,6 +78,31 @@ impl<Out1, Out2, P: Problem<Out1, Out2>> SimpleParser<P, Out1, Out2> {
     }
 }
 
+#[derive(PartialEq, Eq, Clone, Copy, Debug)]
+pub struct Pair(isize, isize);
+
+impl Display for Pair {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{},{}", self.0, self.1)
+    }
+}
+
+impl Add for Pair {
+    type Output = Pair;
+
+    fn add(self, rhs: Self) -> Self::Output {
+        Pair(self.0 + rhs.0, self.1 + rhs.1)
+    }
+}
+
+impl Div<isize> for Pair {
+    type Output = Pair;
+
+    fn div(self, rhs: isize) -> Self::Output {
+        Pair(self.0 / rhs, self.1 / rhs)
+    }
+}
+
 pub fn day(day: usize) -> Result<Box<dyn Parser>, String> {
     match day {
         1 => Ok(SimpleParser::<days::day01::Day01>::boxed()),
@@ -80,7 +110,8 @@ pub fn day(day: usize) -> Result<Box<dyn Parser>, String> {
         3 => Ok(SimpleParser::<days::day03::Day03>::boxed()),
         4 => Ok(SimpleParser::<days::day04::Day04>::boxed()),
         5 => Ok(SimpleParser::<days::day05::Day05>::boxed()),
-        6 => Ok(SimpleParser::<days::day06::Day06, usize, days::day06::Pair>::boxed()),
+        6 => Ok(SimpleParser::<days::day06::Day06, usize, Pair>::boxed()),
+        7 => Ok(SimpleParser::<days::day07::Day07, Pair, Pair>::boxed()),
         _ => Err(format!("Day {day} is not implemented")),
     }
 }

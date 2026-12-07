@@ -33,6 +33,7 @@ bench_day!(day03, Day03);
 bench_day!(day04, Day04);
 bench_day!(day05, Day05);
 bench_day!(day06, Day06);
+bench_day!(day07, Day07);
 
 fn main() {
     divan::main();
