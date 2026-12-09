@@ -5,25 +5,17 @@ use std::{
 
 use itertools::Itertools;
 
-use crate::{Pair, Problem, dag::Dag};
+use crate::{Pair, Problem};
 
 pub struct Day07 {
-    pub positions: Vec<Position<usize>>,
+    pub equations: Vec<Equation<usize>>,
     pub name_to_idx: HashMap<String, usize>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Position<Id> {
-    Unknown,
-    At { x: isize, y: isize },
-    OffsetFrom { from: Id, dx: isize, dy: isize },
-    Between { a: Id, b: Id },
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Instruction<Id> {
-    pub node: Id,
-    pub position: Position<Id>,
+pub struct Equation<Id> {
+    pub lhs: Vec<(Id, isize)>, // sum over (i, c_i) of c_i * (x_i, y_i)
+    pub rhs: Pair,             // equals (a, b)
 }
 
 struct Parser<'a, It: Iterator<Item = &'a str>> {
@@ -37,8 +29,8 @@ impl<'a> Parser<'a, SplitAsciiWhitespace<'a>> {
         }
     }
 
-    pub fn parse(line: &'a str) -> Result<Instruction<&'a str>, String> {
-        Self::from_line(line).parse_instruction()
+    pub fn parse(line: &'a str) -> Result<Equation<&'a str>, String> {
+        Self::from_line(line).parse_equation()
     }
 }
 
@@ -81,30 +73,39 @@ impl<'a, It: Iterator<Item = &'a str>> Parser<'a, It> {
             .map_err(|_| format!("invalid number '{input}'"))
     }
 
-    pub fn parse_instruction(&mut self) -> Result<Instruction<&'a str>, String> {
+    pub fn parse_equation(&mut self) -> Result<Equation<&'a str>, String> {
         let node = self.next()?;
         self.expect_next("is")?;
         let tk = self.next()?;
-        let position = match tk {
+        let equation = match tk {
             "at" => {
                 let (x, y) = self.expect_coord()?;
-                Position::At { x, y }
+                Equation {
+                    lhs: vec![(node, 1)],
+                    rhs: Pair(x, y),
+                }
             }
             "between" => {
                 let a = self.next()?;
                 self.expect_next("and")?;
                 let b = self.next()?;
-                Position::Between { a, b }
+                Equation {
+                    lhs: vec![(node, 2), (a, -1), (b, -1)],
+                    rhs: Pair(0, 0),
+                }
             }
             _ => {
                 let (dx, dy) = Self::parse_coord(tk)?;
                 self.expect_next("from")?;
                 let from = self.next()?;
-                Position::OffsetFrom { from, dx, dy }
+                Equation {
+                    lhs: vec![(node, 1), (from, -1)],
+                    rhs: Pair(dx, dy),
+                }
             }
         };
         self.expect_end()?;
-        Ok(Instruction { node, position })
+        Ok(equation)
     }
 }
 
@@ -112,9 +113,9 @@ impl FromStr for Day07 {
     type Err = String;
 
     fn from_str<'a>(input: &'a str) -> Result<Self, Self::Err> {
-        let mut instructions = vec![];
+        let mut equations = vec![];
         for line in input.lines() {
-            instructions.push(Parser::parse(line)?);
+            equations.push(Parser::parse(line)?);
         }
         let mut name_to_idx: HashMap<String, _> = HashMap::new();
         let mut idx = |name: &'a str| {
@@ -122,115 +123,125 @@ impl FromStr for Day07 {
             *name_to_idx.entry(name.to_string()).or_insert(next_idx)
         };
 
-        let instructions: Vec<_> = instructions
+        let equations: Vec<_> = equations
             .into_iter()
-            .map(|i| Instruction {
-                node: idx(i.node),
-                position: match i.position {
-                    Position::At { x, y } => Position::At { x, y },
-                    Position::OffsetFrom { from, dx, dy } => Position::OffsetFrom {
-                        from: idx(from),
-                        dx,
-                        dy,
-                    },
-                    Position::Between { a, b } => Position::Between {
-                        a: idx(a),
-                        b: idx(b),
-                    },
-                    Position::Unknown => Position::Unknown,
-                },
+            .map(|eq| Equation {
+                lhs: eq
+                    .lhs
+                    .into_iter()
+                    .map(|(name, coeff)| (idx(name), coeff))
+                    .collect(),
+                rhs: eq.rhs,
             })
             .collect();
 
-        let mut positions = vec![Position::Unknown; name_to_idx.len()];
-        for i in instructions {
-            positions[i.node] = i.position;
-        }
-
         Ok(Self {
-            positions,
+            equations,
             name_to_idx,
         })
     }
 }
 
+impl Equation<usize> {
+    pub fn is_solved(&self, variables: &[Option<Pair>]) -> bool {
+        self.lhs.iter().all(|&(idx, _)| variables[idx].is_some())
+    }
+
+    pub fn const_and_vars(
+        &self,
+        variables: &[Option<Pair>],
+    ) -> (Pair, impl Iterator<Item = (usize, isize)>) {
+        let lhs = self
+            .lhs
+            .iter()
+            .filter_map(|&(idx, coeff)| variables[idx].map(|v| v * coeff))
+            .sum::<Pair>();
+        let vars = self
+            .lhs
+            .iter()
+            .copied()
+            .filter(|&(idx, _)| variables[idx].is_none());
+        (self.rhs - lhs, vars)
+    }
+
+    pub fn solve(&self, variables: &mut [Option<Pair>]) -> Option<usize> {
+        let (cst, vars) = self.const_and_vars(variables);
+        if let Some((v_idx, coeff)) = vars.exactly_one().ok() {
+            let v = cst / coeff;
+            variables[v_idx].replace(v);
+            Some(v_idx)
+        } else {
+            None
+        }
+    }
+}
+
 impl Day07 {
-    pub fn positions(&self) -> Vec<Option<Pair>> {
-        let mut dag = Dag::from_nodes(vec![None; self.positions.len()]);
-        for (idx, pos) in self.positions.iter().enumerate() {
-            match pos {
-                Position::OffsetFrom { from, .. } => {
-                    dag.add_edge(*from, idx);
-                }
-                Position::Between { a, b } => {
-                    dag.add_edge(*a, idx);
-                    dag.add_edge(*b, idx);
-                }
-                _ => {}
+    pub fn known_variables(&self) -> Vec<Option<Pair>> {
+        // Find the dependencies between variables and equations
+        let mut dependencies = vec![Vec::new(); self.name_to_idx.len()];
+        for (eq_idx, eq) in self.equations.iter().enumerate() {
+            for &(v_idx, _) in &eq.lhs {
+                dependencies[v_idx].push(eq_idx);
             }
         }
-        for node in dag.topological_sort().unwrap() {
-            match self.positions[node] {
-                Position::At { x, y } => dag[node] = Some(Pair(x, y)),
-                Position::OffsetFrom { from, dx, dy } => {
-                    dag[node] = dag[from].map(|p| p + Pair(dx, dy))
+
+        // Solve equations as long as it is possible
+        let mut variables = vec![None; self.name_to_idx.len()];
+        let mut to_check = (0..self.equations.len()).collect_vec();
+        while let Some(eq) = to_check.pop() {
+            let Some(v) = self.equations[eq].solve(&mut variables) else {
+                continue;
+            };
+
+            // Check the equations where this variable is present, if they're not already solved
+            dependencies[v].retain(|&e| {
+                if self.equations[e].is_solved(&variables) {
+                    false
+                } else {
+                    to_check.push(e);
+                    true
                 }
-                Position::Between { a, b } => {
-                    dag[node] = dag[a]
-                        .and_then(|a| dag[b].map(|b| (a, b)))
-                        .map(|(a, b)| (a + b) / 2)
-                }
-                Position::Unknown => {}
-            }
+            });
         }
-        dag.into_nodes()
+        variables
+    }
+
+    pub fn solve(&self, known_variables: &[Option<Pair>]) -> Vec<Pair> {
+        // let mut row = Vec::new();
+        // let mut col = Vec::new();
+        // let mut coeff = Vec::new();
+        let mut rhs = Vec::new();
+        for eq in &self.equations {
+            if eq.is_solved(known_variables) {
+                continue;
+            }
+            let (cst, vars) = eq.const_and_vars(known_variables);
+            rhs.extend([cst.0, cst.1]);
+        }
+        Vec::new()
     }
 }
 
 impl Problem<Pair, Pair> for Day07 {
     fn part1(&self) -> Pair {
-        let positions = self.positions();
+        let positions = self.known_variables();
         positions[self.name_to_idx["SHOVEL"]].unwrap()
     }
 
     fn part2(&self) -> Pair {
-        let positions = self.positions();
-        positions[self.name_to_idx["X"]].unwrap()
+        let positions = self.solve(&self.known_variables());
+        positions[self.name_to_idx["X"]]
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::Day07;
-    use crate::{
-        Pair, Problem,
-        days::day07::{Instruction, Parser, Position},
-    };
+    use crate::{Pair, Problem};
 
     fn part1(input: &str) -> Pair {
         input.parse::<Day07>().unwrap().part1()
-    }
-
-    #[test]
-    fn test_parse() {
-        assert_eq!(
-            Parser::parse("A is at 0,0"),
-            Ok(Instruction {
-                node: "A",
-                position: Position::At { x: 0, y: 0 }
-            })
-        );
-        assert_eq!(
-            Parser::parse("A is +1,-1 from B"),
-            Ok(Instruction {
-                node: "A",
-                position: Position::OffsetFrom {
-                    from: "B",
-                    dx: 1,
-                    dy: -1
-                }
-            })
-        );
     }
 
     #[test]

@@ -1,11 +1,11 @@
 use std::{
     fmt::Display,
+    iter::Sum,
     marker::PhantomData,
-    ops::{Add, Div},
+    ops::{Add, Div, Mul, Sub},
     str::FromStr,
 };
 
-pub mod dag;
 pub mod days;
 pub mod grid;
 
@@ -78,7 +78,7 @@ impl<Out1, Out2, P: Problem<Out1, Out2>> SimpleParser<P, Out1, Out2> {
     }
 }
 
-#[derive(PartialEq, Eq, Clone, Copy, Debug)]
+#[derive(PartialEq, Eq, Clone, Copy, Debug, Default)]
 pub struct Pair(isize, isize);
 
 impl Display for Pair {
@@ -89,17 +89,39 @@ impl Display for Pair {
 
 impl Add for Pair {
     type Output = Pair;
-
     fn add(self, rhs: Self) -> Self::Output {
         Pair(self.0 + rhs.0, self.1 + rhs.1)
     }
 }
 
+impl Sub for Pair {
+    type Output = Pair;
+    fn sub(self, rhs: Self) -> Self::Output {
+        Pair(self.0 - rhs.0, self.1 - rhs.1)
+    }
+}
+
+impl Mul<isize> for Pair {
+    type Output = Pair;
+    fn mul(self, rhs: isize) -> Self::Output {
+        Pair(self.0 * rhs, self.1 * rhs)
+    }
+}
+
 impl Div<isize> for Pair {
     type Output = Pair;
-
     fn div(self, rhs: isize) -> Self::Output {
         Pair(self.0 / rhs, self.1 / rhs)
+    }
+}
+
+impl Sum for Pair {
+    fn sum<I: Iterator<Item = Self>>(iter: I) -> Self {
+        let mut result = Pair::default();
+        for pair in iter {
+            result = result + pair;
+        }
+        result
     }
 }
 
