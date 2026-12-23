@@ -207,19 +207,16 @@ impl Day07 {
         variables
     }
 
-    pub fn solve(&self, known_variables: &[Option<Pair>]) -> Vec<Pair> {
-        // let mut row = Vec::new();
-        // let mut col = Vec::new();
-        // let mut coeff = Vec::new();
-        let mut rhs = Vec::new();
-        for eq in &self.equations {
-            if eq.is_solved(known_variables) {
-                continue;
-            }
-            let (cst, vars) = eq.const_and_vars(known_variables);
-            rhs.extend([cst.0, cst.1]);
-        }
-        Vec::new()
+    /// Solve for the position of `target` with a mixed integer linear program.
+    ///
+    /// The system has fewer equations than unknowns, so this is a pure feasibility
+    /// problem (zero objective). Only `target` is declared integer: the other unknowns
+    /// may have no all-integer assignment ("between" constraints can force halves), and
+    /// requiring one makes branch-and-bound run for minutes before reporting the model
+    /// infeasible. The target is pinned down by the equations, so it takes the same
+    /// value in every feasible solution.
+    pub fn solve(&self, known_variables: &[Option<Pair>], target: usize) -> Pair {
+        todo!()
     }
 }
 
@@ -230,8 +227,7 @@ impl Problem<Pair, Pair> for Day07 {
     }
 
     fn part2(&self) -> Pair {
-        let positions = self.solve(&self.known_variables());
-        positions[self.name_to_idx["X"]]
+        self.solve(&self.known_variables(), self.name_to_idx["X"])
     }
 }
 
